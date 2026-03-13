@@ -1,5 +1,5 @@
 import { Github, Linkedin, type LucideIcon, Mail, Twitter } from 'lucide-react';
-import resume from "@/resume/Ismail_FullStack_Resume.pdf";
+// import resume from "@/resume/Ismail_Resume.pdf";
 
 export const SITE_CONFIG = {
     name: "Md Ismail",
@@ -17,7 +17,7 @@ export const SITE_CONFIG = {
     },
     portfolio: "/assets/Portfolio.png",
     // resumeLink: `https://drive.google.com/file/d/1SdSJ4uS7-sRHOvCo-C0qFfw0SKJGe7nw/view?usp=drive_link`
-    resumeLink: resume
+    resumeLink: `https://drive.google.com/file/d/1USRYVSW3KawvLp0rIwrxchmRDe6OZHiP/view`
 };
 
 export const roles: string[] = ["Full Stack Developer", "Front End Developer", "Programmer"]
