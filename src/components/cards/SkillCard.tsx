@@ -1,95 +1,91 @@
+// components/cards/SkillCard.tsx
 import { type Skill } from '@/types/index';
-import { useState, useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
-import { cardHover } from '@/motion/motion';
+import { motion, AnimatePresence } from 'motion/react';
+import { categoryConfig } from '@/data/skills';
 import type { JSX } from 'react';
 
-interface SkillCardProps {
-  skill: Skill;
-  index: number;
+interface SkillCategoryCardProps {
+  category: keyof typeof categoryConfig;
+  skills: Skill[];
 }
 
-export const SkillCard = ({ skill, index }: SkillCardProps): JSX.Element => {
-  const [isHovered, setIsHovered] = useState(false);
-
-  const ref = useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(ref, {
-    once: false,      // 👈 re-animate on scroll back
-    margin: '-80px',
-  });
-
+export const SkillCategoryCard = ({ category, skills }: SkillCategoryCardProps): JSX.Element => {
   return (
-    <motion.div
-      ref={ref}
-      className="relative group"
-      variants={cardHover}
-      initial="hidden"
-      animate={isInView ? 'visible' : 'hidden'}
-      transition={{ delay: index * 0.05 }} // 👈 stagger
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      {/* Main Card */}
-      <div className="card-modern relative overflow-hidden h-full rounded-2xl cursor-pointer">
-        {/* Animated gradient background */}
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={category}
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -16 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        style={{
+          background: 'var(--card)',
+          border: '1px solid var(--card-border)',
+          borderRadius: '1rem',
+          padding: '1.5rem',
+          boxShadow: '0 2px 10px rgba(0,0,0,0.05)',
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          alignItems: "center"
+        }}
+      >
         <motion.div
-          className="absolute inset-0 opacity-0 pointer-events-none"
-          animate={{
-            opacity: isHovered ? 0.08 : 0,
-            background: isHovered
-              ? `radial-gradient(circle at 50% 50%, rgba(66, 133, 244, 0.12) 0%, transparent 70%)`
-              : 'transparent',
-          }}
-          transition={{ duration: 0.4 }}
-        />
-
-        {/* Content */}
-        <div className="relative z-10 flex flex-col items-center text-center h-full py-3 px-3">
-          <motion.div
-            className="relative mb-3"
-            animate={{ y: isHovered ? -4 : 0 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-          >
+          style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}
+          variants={{ visible: { transition: { staggerChildren: 0.055 } }, hidden: {} }}
+          initial="hidden"
+          animate="visible"
+        >
+          {skills.map((skill) => (
             <motion.div
-              className="w-16 h-16 bg-linear-to-br from-primary/10 to-accent/10 rounded-2xl flex items-center justify-center relative overflow-hidden border border-primary/20"
-              whileHover={{
-                scale: 1.05,
-                rotate: [0, -5, 5, 0],
-                borderColor: 'rgba(66, 133, 244, 0.4)',
+              key={skill.name}
+              variants={{
+                hidden: { opacity: 0, scale: 0.85, y: 12 },
+                visible: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } }
               }}
-              transition={{
-                type: 'spring',
-                stiffness: 400,
-                damping: 17,
+              whileHover={{ scale: 1.06, y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '0.5rem',
+                width: "6.5rem",
+                padding: '1rem 1.25rem',
+                background: 'linear-gradient(135deg, rgba(66,133,244,0.12), rgba(6,182,212,0.12))',
+                border: '1px solid rgba(66,133,244,0.3)',
+                borderRadius: '1rem',
+                boxShadow: '0 4px 20px rgba(66,133,244,0.15)',
+                minWidth: '80px',
               }}
             >
-              <motion.div
-                className="w-9 h-9 shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:fill-current text-primary relative z-10"
+              <div
+                style={{
+                  width: '2.5rem',
+                  height: '2.5rem',
+                  borderRadius: '0.625rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(66,133,244,0.1)',
+                }}
                 dangerouslySetInnerHTML={{ __html: skill.icon || '' }}
-                animate={{
-                  scale: isHovered ? 1.1 : 1,
-                  rotate: isHovered ? 360 : 0,
-                }}
-                transition={{
-                  scale: { duration: 0.3 },
-                  rotate: { duration: 0.6, ease: [0.34, 1.56, 0.64, 1] },
-                }}
+                className="[&>svg]:w-5 [&>svg]:h-5"
               />
+              <span style={{
+                fontSize: '0.6875rem',
+                lineHeight: 1.3,
+                textAlign: 'center',
+                color: 'var(--foreground)',
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+              }}>
+                {skill.name}
+              </span>
             </motion.div>
-          </motion.div>
-
-          <motion.h3
-            className="text-base font-semibold text-foreground capitalize"
-            animate={{
-              scale: isHovered ? 1.02 : 1,
-              y: isHovered ? -1 : 0,
-            }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-          >
-            {skill.name}
-          </motion.h3>
-        </div>
-      </div>
-    </motion.div>
+          ))}
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
   );
 };

@@ -1,15 +1,41 @@
 import React from "react";
-import { motion, type PanInfo } from "framer-motion";
+import { motion } from "motion/react";
 import { cn } from "@/lib/clsx/cn";
 
+type Variant = "primary" | "secondary" | "outline" | "danger" | "ghost";
+type Size = "sm" | "md" | "lg";
+type ButtonType = "button" | "submit" | "reset";
+
 interface ButtonProps {
-    variant?: "primary" | "secondary" | "outline" | "danger" | "ghost";
-    size?: "sm" | "md" | "lg";
+    variant?: Variant;
+    size?: Size;
     children: React.ReactNode;
     className?: string;
     onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
     disabled?: boolean;
-    type?: "button" | "submit" | "reset";
+    type?: ButtonType;
+    loading?: boolean;
+    icon?: React.ReactNode;
+}
+
+const variantClasses: Record<Variant, string> = {
+    primary: "btn-primary",
+    secondary: "btn-secondary",
+    outline: "btn-outline",
+    danger: "btn-danger",
+    ghost: "btn-ghost",
+};
+
+const sizeClasses: Record<Size, string> = {
+    sm: "text-[0.9rem] px-6 py-[0.875rem]",
+    md: "text-[0.95rem] px-8 py-4",
+    lg: "text-base px-10 py-5",
+};
+
+interface Ripple {
+    x: number;
+    y: number;
+    id: number;
 }
 
 export default function Button({
@@ -18,33 +44,22 @@ export default function Button({
     size = "md",
     className = "",
     onClick,
-    disabled,
+    disabled = false,
     type = "button",
-}: ButtonProps) {
-    const [ripples, setRipples] = React.useState<
-        { x: number; y: number; id: number }[]
-    >([]);
+    loading = false,
+    icon,
+}: ButtonProps): React.JSX.Element {
+    const [ripples, setRipples] = React.useState<Ripple[]>([]);
 
-    const variantClasses = {
-        primary: "btn-primary",
-        secondary: "btn-secondary",
-        outline: "btn-outline",
-        danger: "btn-danger",
-        ghost: "btn-ghost",
-    };
+    const handleClick = (e: React.MouseEvent<HTMLButtonElement>): void => {
+        if (disabled || loading) return;
 
-    const sizeClasses = {
-        sm: "text-[0.9rem] px-6 py-[0.875rem]",
-        md: "text-[0.95rem] px-8 py-4",
-        lg: "text-base px-10 py-5",
-    };
-
-    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
         const rect = e.currentTarget.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
-        const newRipple = { x, y, id: Date.now() };
+        const newRipple: Ripple = { x, y, id: Date.now() };
+
         setRipples((prev) => [...prev, newRipple]);
 
         setTimeout(() => {
@@ -54,33 +69,26 @@ export default function Button({
         onClick?.(e);
     };
 
-    const handleDrag = (
-        _event: MouseEvent | TouchEvent | PointerEvent,
-        info: PanInfo
-    ) => {
-        console.log("Dragging:", info.point.x, info.point.y);
-    };
+    const isDisabled = disabled || loading;
 
     return (
         <motion.button
-            drag
-            onDrag={handleDrag}
             onClick={handleClick}
-            disabled={disabled}
+            disabled={isDisabled}
             type={type}
             className={cn(
                 "btn relative overflow-hidden w-full",
                 variantClasses[variant],
                 sizeClasses[size],
+                isDisabled ? "opacity-60 cursor-not-allowed" : "",
                 className
             )}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            whileHover={{ y: -4, scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            whileHover={!isDisabled ? { y: -4, scale: 1.05 } : undefined}
+            whileTap={!isDisabled ? { scale: 0.95 } : undefined}
             transition={{ type: "spring", stiffness: 300, damping: 20 }}
         >
-            {/* Ripple Effect */}
             {ripples.map((ripple) => (
                 <motion.span
                     key={ripple.id}
@@ -98,6 +106,15 @@ export default function Button({
             ))}
 
             <span className="relative z-10 flex items-center gap-2">
+                {loading ? (
+                    <motion.span
+                        className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
+                    />
+                ) : (
+                    icon ?? null
+                )}
                 {children}
             </span>
         </motion.button>

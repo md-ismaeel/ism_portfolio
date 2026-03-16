@@ -1,4 +1,6 @@
 import { type Experience } from "@/types/index";
+import itux from "@/assets/logo-itux.webp"
+import geekster from "@/assets/Logo.svg"
 
 export const experiences: Experience[] = [
     {
@@ -27,7 +29,7 @@ export const experiences: Experience[] = [
             "GitHub",
         ],
         current: true,
-        logo: "https://www.ituxsolutions.com/assets/images/logo-itux.png",
+        logo: itux,
     },
     {
         id: "mern-training",
@@ -56,6 +58,6 @@ export const experiences: Experience[] = [
             "GitHub",
         ],
         current: false,
-        logo: "https://www.geekster.in/Logo.svg",
+        logo: geekster,
     },
 ];

@@ -65,12 +65,12 @@ export function Footer() {
                             </div>
                         </NavLink>
 
-                        <p className="text-sm text-foreground-secondary leading-relaxed max-w-md">
+                        <p className="body-lg text-foreground-secondary leading-relaxed max-w-md">
                             Full-stack developer passionate about creating beautiful, scalable web applications.
                             Specializing in React, Next.js, and modern web technologies.
                         </p>
 
-                        <p className="text-xs text-foreground-muted">
+                        <p className="text-sm text-foreground-muted">
                             Available for freelance projects and collaborations.
                         </p>
                     </motion.div>
@@ -79,12 +79,12 @@ export function Footer() {
                     <motion.div className="space-y-6" variants={staggerItem}>
                         <h2 className="text-lg font-bold gradient-text">Let's Connect</h2>
 
-                        <p className="text-sm text-foreground-secondary leading-relaxed">
+                        <p className="body-lg text-foreground-secondary leading-relaxed">
                             Open to discussing new projects, creative ideas, or opportunities.
                             Let's build something amazing together!
                         </p>
 
-                        <p className="text-xs text-foreground-muted">
+                        <p className="text-sm text-foreground-muted">
                             Response time: Usually within 24 hours
                         </p>
 
