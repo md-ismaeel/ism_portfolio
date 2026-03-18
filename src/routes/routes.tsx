@@ -1,6 +1,4 @@
 import { createBrowserRouter } from "react-router-dom";
-import { lazy } from "react";
-import { Suspense } from "react";
 import RootLayout from "@/layout/layout";
 import Wrapper from "@/layout/Wrapper";
 import {
@@ -12,15 +10,16 @@ import {
     ProjectsSkeleton,
     SkillsSkeleton,
 } from "@/components/skeletons/skeleton";
-import NotFound from "@/components/common/NotFound";
-
-const About = lazy(() => import("@/pages/About"));
-const Skills = lazy(() => import("@/pages/Skills"));
-const Projects = lazy(() => import("@/pages/Projects"));
-const Experience = lazy(() => import("@/pages/Experience"));
-const Contact = lazy(() => import("@/pages/Contact"));
-// const Blog = lazy(() => import("@/pages/Blog"));
-const MeetingScheduler = lazy(() => import("@/pages/GoogleMeet"))
+import {
+    About,
+    Skills,
+    Projects,
+    Experience,
+    Contact,
+    MeetingScheduler,
+    NotFound,
+} from "./lazy-routes";
+import SuspenseWrapper from "./suspense";
 
 export const routes = createBrowserRouter([
     {
@@ -35,59 +34,61 @@ export const routes = createBrowserRouter([
             {
                 path: "/home",
                 element: (
-                    <Suspense fallback={<AboutSkeleton />}>
+                    <SuspenseWrapper fallback={<AboutSkeleton />}>
                         <About />
-                    </Suspense>
+                    </SuspenseWrapper>
                 ),
             },
             {
                 path: "/skills",
                 element: (
-                    <Suspense fallback={<SkillsSkeleton />}>
+                    <SuspenseWrapper fallback={<SkillsSkeleton />}>
                         <Skills />
-                    </Suspense>
+                    </SuspenseWrapper>
                 ),
             },
             {
                 path: "/projects",
                 element: (
-                    <Suspense fallback={<ProjectsSkeleton />}>
+                    <SuspenseWrapper fallback={<ProjectsSkeleton />}>
                         <Projects />
-                    </Suspense>
+                    </SuspenseWrapper>
                 ),
             },
             {
                 path: "/experience",
                 element: (
-                    <Suspense fallback={<ExperienceSkeleton />}>
+                    <SuspenseWrapper fallback={<ExperienceSkeleton />}>
                         <Experience />
-                    </Suspense>
+                    </SuspenseWrapper>
                 ),
             },
             {
                 path: "/contact",
                 element: (
-                    <Suspense fallback={<ContactSkeleton />}>
+                    <SuspenseWrapper fallback={<ContactSkeleton />}>
                         <Contact />
-                    </Suspense>
+                    </SuspenseWrapper>
                 ),
             },
             {
                 path: "/blog",
                 element: (
-                    <Suspense fallback={<BlogSkeleton />}>
+                    <SuspenseWrapper fallback={<BlogSkeleton />}>
                         {/* <Blog /> */}
-                         <div className="bg-mesh min-h-screen w-full display-md text-primary text-center section-y">Blog coming soon</div>
-                    </Suspense>
+                        <div className="bg-mesh min-h-screen w-full display-md text-primary text-center section-y">
+                            Blog coming soon
+                        </div>
+                    </SuspenseWrapper>
                 ),
             },
 
             {
                 path: "/google",
                 element: (
-                    <Suspense fallback={<MeetingSchedulerSkeleton />}>
+                    <SuspenseWrapper fallback={<MeetingSchedulerSkeleton />}>
                         <MeetingScheduler />
-                    </Suspense>
+                    </SuspenseWrapper>
                 ),
             },
         ],

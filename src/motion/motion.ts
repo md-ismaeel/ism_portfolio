@@ -283,7 +283,7 @@ export const hoverShine = {
 export const tapScale = {
     scale: 0.94,
     transition: {
-        type: "spring",
+        type: "spring" as const,
         stiffness: 500,
         damping: 15
     }
@@ -292,7 +292,7 @@ export const tapScale = {
 export const tapShrink = {
     scale: 0.88,
     transition: {
-        type: "spring",
+        type: "spring" as const,
         stiffness: 600,
         damping: 17
     }
