@@ -6,7 +6,7 @@ export const SITE_CONFIG = {
     title: "Md Ismail - Full Stack Developer",
     description: "I am a motivated and versatile individual, always eager to take on new challenges. With a passion for learning I am dedicated to delivering high-quality results. With a positive attitude and a growth mindset, I am ready to make a meaningful contribution and achieve great things.",
     url: "https://yourportfolio.com",
-    avatar: '/assets/ismail-profile.jpg',
+    avatar: '/assets/professional.jpeg',
     ogImage: "https://yourportfolio.com/og-image.jpg",
     author: {
         name: "Md Ismail",
@@ -16,8 +16,7 @@ export const SITE_CONFIG = {
         twitter: "https://twitter.com/impossibel_br0",
     },
     portfolio: "/assets/Portfolio.png",
-    // resumeLink: `https://drive.google.com/file/d/1SdSJ4uS7-sRHOvCo-C0qFfw0SKJGe7nw/view?usp=drive_link`
-    resumeLink: `https://drive.google.com/file/d/1USRYVSW3KawvLp0rIwrxchmRDe6OZHiP/view`
+    resumeLink: `https://drive.google.com/file/d/1YXABYgNTAJ-pS7C5BTN0j0AkE6pU9b5_/view?usp=drive_link`
 };
 
 export const roles: string[] = ["Full Stack Developer", "Front End Developer", "Programmer"]

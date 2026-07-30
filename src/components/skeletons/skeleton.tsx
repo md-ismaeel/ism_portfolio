@@ -95,7 +95,7 @@ export function SkillsSkeleton() {
         </div>
 
         {/* Skill Cards Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div className="max-w-208 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
           {[...Array(10)].map((_, i) => (
             <motion.div
               key={i}
