@@ -50,3 +50,4 @@ export function useScrollPosition(options: UseScrollPositionOptions = {}) {
 
     return scrollPosition
 }
+
