@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { NavLink } from "react-router-dom";
-import { motion, useScroll, useTransform } from "motion/react";
+// import {  useScroll } from "motion/react";
 import { ArrowUp, ArrowUpRight, Check, Copy } from "lucide-react";
 import { footerLinks, SITE_CONFIG, socialLinks } from "@/data/constants";
 import { Magnetic } from "@/components/motion/Magnetic";
@@ -13,8 +13,8 @@ export function Footer() {
     const footerRef = useRef<HTMLElement>(null);
 
     // The giant name drifts up as the footer scrolls into view.
-    const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] });
-    const nameY = useTransform(scrollYProgress, [0, 1], ["40%", "0%"]);
+    // const { scrollYProgress } = useScroll({ target: footerRef, offset: ["start end", "end end"] });
+    // const nameY = useTransform(scrollYProgress, [0, 1], ["40%", "0%"]);
 
     const copyEmail = async () => {
         try {
