@@ -1,17 +1,26 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from '@/motion/motion';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
-import { getDaysInMonth, getFirstDayOfMonth, months } from '@/utils/index';
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { getDaysInMonth, getFirstDayOfMonth, months } from "@/utils/index";
+import { cn } from "@/lib/clsx/cn";
+import { EASE_OUT_EXPO } from "@/motion/ease";
 
 interface DatePickerProps {
     selectedDate: string;
     onSelect: (date: string) => void;
 }
 
-export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onSelect }) => {
+const toKey = (year: number, month: number, day: number) =>
+    `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+export const DatePicker = ({ selectedDate, onSelect }: DatePickerProps) => {
+    const today = new Date();
+    const todayKey = toKey(today.getFullYear(), today.getMonth(), today.getDate());
+
     const [isOpen, setIsOpen] = useState(false);
-    const [viewYear, setViewYear] = useState(new Date().getFullYear());
-    const [viewMonth, setViewMonth] = useState(new Date().getMonth());
+    const [viewYear, setViewYear] = useState(today.getFullYear());
+    const [viewMonth, setViewMonth] = useState(today.getMonth());
+    const [direction, setDirection] = useState(1);
     const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -22,77 +31,133 @@ export const DatePicker: React.FC<DatePickerProps> = ({ selectedDate, onSelect }
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, []);
 
+    const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
+
+    const changeMonth = (delta: 1 | -1) => {
+        setDirection(delta);
+        const next = new Date(viewYear, viewMonth + delta, 1);
+        setViewYear(next.getFullYear());
+        setViewMonth(next.getMonth());
+    };
+
     const handleDateClick = (day: number) => {
-        const localDate = new Date(viewYear, viewMonth, day);
-        const year = localDate.getFullYear();
-        const month = String(localDate.getMonth() + 1).padStart(2, '0');
-        const dayStr = String(day).padStart(2, '0');
-        const dateStr = `${year}-${month}-${dayStr}`;
-        onSelect(dateStr);
+        onSelect(toKey(viewYear, viewMonth, day));
         setIsOpen(false);
     };
 
-    const daysInMonth = getDaysInMonth(viewYear, viewMonth);
-    const startDay = getFirstDayOfMonth(viewYear, viewMonth);
-    const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-    const emptySlots = Array.from({ length: startDay }, (_, i) => i);
+    const days = Array.from({ length: getDaysInMonth(viewYear, viewMonth) }, (_, i) => i + 1);
+    const emptySlots = Array.from({ length: getFirstDayOfMonth(viewYear, viewMonth) }, (_, i) => i);
 
     const displayDate = selectedDate
-        ? new Date(selectedDate + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-        : "Select Date";
+        ? new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
+              weekday: "short",
+              month: "short",
+              day: "numeric",
+          })
+        : "Pick a date";
 
     return (
-        <div className={`relative w-full ${isOpen ? 'z-50' : 'z-20'}`} ref={containerRef}>
-            <motion.button
-                onClick={() => setIsOpen(!isOpen)}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all duration-300 ${isOpen || selectedDate ? 'border-primary bg-primary/5 text-primary' : 'border-custom bg-card text-foreground-secondary hover:border-primary/50'
-                    }`}
+        <div className={cn("relative w-full", isOpen ? "z-50" : "z-20")} ref={containerRef}>
+            <button
                 type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
+                className={cn(
+                    "flex w-full items-center justify-between gap-3 rounded-2xl border bg-background/60 px-4 py-3.5 text-sm font-medium transition-all duration-300",
+                    isOpen || selectedDate
+                        ? "border-primary/60 text-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_12%,transparent)]"
+                        : "border-border text-foreground-muted hover:border-border-strong",
+                )}
             >
-                <div className="flex items-center gap-3">
-                    <Calendar size={18} />
-                    <span className="font-medium text-sm">{displayDate}</span>
-                </div>
-            </motion.button>
+                <span className="flex items-center gap-3">
+                    <Calendar className="size-4 text-primary" />
+                    {displayDate}
+                </span>
+                <ChevronDown className={cn("size-4 transition-transform duration-300", isOpen && "rotate-180")} />
+            </button>
 
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: -8, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute bottom-full left-0 mb-2 w-full sm:w-[320px] p-4 rounded-xl bg-card border border-custom shadow-float backdrop-blur-xl origin-bottom"
+                        exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                        transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                        className="absolute top-full left-0 mt-2 w-full origin-top overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-float sm:w-[320px]"
                     >
-                        <div className="flex items-center justify-between mb-4">
-                            <button onClick={() => viewMonth === 0 ? (setViewMonth(11), setViewYear(viewYear - 1)) : setViewMonth(viewMonth - 1)} type="button" className="p-1 hover:bg-secondary-background rounded-full transition-colors"><ChevronLeft size={16} /></button>
-                            <span className="font-bold text-sm text-foreground">{months[viewMonth]} {viewYear}</span>
-                            <button onClick={() => viewMonth === 11 ? (setViewMonth(0), setViewYear(viewYear + 1)) : setViewMonth(viewMonth + 1)} type="button" className="p-1 hover:bg-secondary-background rounded-full transition-colors"><ChevronRight size={16} /></button>
+                        <div className="mb-3 flex items-center justify-between">
+                            <button
+                                type="button"
+                                onClick={() => changeMonth(-1)}
+                                disabled={isCurrentMonth}
+                                aria-label="Previous month"
+                                className="rounded-full p-1.5 transition-colors hover:bg-foreground/7 disabled:opacity-30 disabled:hover:bg-transparent"
+                            >
+                                <ChevronLeft className="size-4" />
+                            </button>
+                            <span className="text-sm font-semibold text-foreground">
+                                {months[viewMonth]} {viewYear}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => changeMonth(1)}
+                                aria-label="Next month"
+                                className="rounded-full p-1.5 transition-colors hover:bg-foreground/7"
+                            >
+                                <ChevronRight className="size-4" />
+                            </button>
                         </div>
-                        <div className="grid grid-cols-7 gap-1">
-                            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => <div key={d} className="text-center text-[10px] font-bold text-foreground-muted py-1">{d}</div>)}
-                            {emptySlots.map(i => <div key={`empty-${i}`} />)}
-                            {days.map(day => {
-                                const currentDayStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                                const isSelected = selectedDate === currentDayStr;
 
-                                return (
-                                    <motion.button
-                                        key={day}
-                                        onClick={() => handleDateClick(day)}
-                                        whileHover={{ scale: 1.1 }}
-                                        whileTap={{ scale: 0.9 }}
-                                        className={`h-8 w-8 rounded-full flex items-center justify-center text-xs font-medium transition-colors ${isSelected ? 'bg-primary text-white shadow-md' : 'text-foreground hover:bg-secondary-background'
-                                            }`}
-                                        type="button"
-                                    >
-                                        {day}
-                                    </motion.button>
-                                )
-                            })}
+                        <div className="grid grid-cols-7 gap-1 pb-1">
+                            {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+                                <div key={i} className="py-1 text-center font-mono text-[10px] text-foreground-muted">
+                                    {d}
+                                </div>
+                            ))}
                         </div>
+
+                        <AnimatePresence mode="wait" initial={false} custom={direction}>
+                            <motion.div
+                                key={`${viewYear}-${viewMonth}`}
+                                custom={direction}
+                                initial={{ opacity: 0, x: direction * 24 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                exit={{ opacity: 0, x: direction * -24 }}
+                                transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+                                className="grid grid-cols-7 gap-1"
+                            >
+                                {emptySlots.map((i) => (
+                                    <div key={`empty-${i}`} />
+                                ))}
+                                {days.map((day) => {
+                                    const key = toKey(viewYear, viewMonth, day);
+                                    const isSelected = selectedDate === key;
+                                    const isPast = key < todayKey;
+                                    const isToday = key === todayKey;
+
+                                    return (
+                                        <button
+                                            key={day}
+                                            type="button"
+                                            disabled={isPast}
+                                            onClick={() => handleDateClick(day)}
+                                            className={cn(
+                                                "relative flex aspect-square items-center justify-center rounded-full text-xs font-medium transition-all duration-200",
+                                                isSelected
+                                                    ? "bg-foreground text-background"
+                                                    : "text-foreground hover:bg-foreground/8",
+                                                isPast && "cursor-not-allowed text-foreground-muted/50 hover:bg-transparent",
+                                            )}
+                                        >
+                                            {day}
+                                            {isToday && !isSelected && (
+                                                <span className="absolute bottom-1 size-1 rounded-full bg-primary" />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </motion.div>
+                        </AnimatePresence>
                     </motion.div>
                 )}
             </AnimatePresence>

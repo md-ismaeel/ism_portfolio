@@ -20,6 +20,7 @@ import {
     NotFound,
 } from "./lazy-routes";
 import SuspenseWrapper from "./suspense";
+import ComingSoon from "@/components/common/ComingSoon";
 
 export const routes = createBrowserRouter([
     {
@@ -76,9 +77,7 @@ export const routes = createBrowserRouter([
                 element: (
                     <SuspenseWrapper fallback={<BlogSkeleton />}>
                         {/* <Blog /> */}
-                        <div className="bg-mesh min-h-screen w-full display-md text-primary text-center section-y">
-                            Blog coming soon
-                        </div>
+                        <ComingSoon />
                     </SuspenseWrapper>
                 ),
             },

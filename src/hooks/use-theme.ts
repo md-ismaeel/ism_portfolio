@@ -1,44 +1,62 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useSyncExternalStore } from "react";
+import type { MouseEvent } from "react";
 
-export type Theme = 'light' | 'dark';
+export type Theme = "light" | "dark";
+
+// The <html> class is the single source of truth (index.html sets it before
+// first paint), so every component that calls useTheme stays in sync.
+const getTheme = (): Theme =>
+    document.documentElement.classList.contains("dark") ? "dark" : "light";
+
+const subscribe = (onChange: () => void) => {
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+};
+
+const applyTheme = (theme: Theme) => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+        localStorage.setItem("theme", theme);
+    } catch {
+        /* storage unavailable: theme still applies for this visit */
+    }
+};
 
 export function useTheme() {
-    const [theme, setTheme] = useState<Theme>('light');
-    const [mounted, setMounted] = useState(false);
+    const theme = useSyncExternalStore(subscribe, getTheme, () => "dark" as Theme);
 
-    useEffect(() => {
-        setMounted(true);
+    // Circular reveal from the click point using the View Transitions API,
+    // falling back to an instant switch where unsupported.
+    const toggleTheme = useCallback((event?: MouseEvent) => {
+        const next: Theme = getTheme() === "dark" ? "light" : "dark";
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        // Get theme from localStorage or system preference
-        const savedTheme = localStorage.getItem('theme') as Theme;
-        const systemPreference = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        const initialTheme = savedTheme || systemPreference;
-
-        setTheme(initialTheme);
-        applyTheme(initialTheme);
-    }, []);
-
-    const applyTheme = (newTheme: Theme) => {
-        const root = document.documentElement;
-
-        if (newTheme === 'dark') {
-            root.classList.add('dark');
-        } else {
-            root.classList.remove('dark');
+        if (!("startViewTransition" in document) || reduceMotion) {
+            applyTheme(next);
+            return;
         }
-    };
 
-    const toggleTheme = () => {
-        const newTheme = theme === 'light' ? 'dark' : 'light';
-        setTheme(newTheme);
-        localStorage.setItem('theme', newTheme);
-        applyTheme(newTheme);
-    };
+        const x = event?.clientX ?? window.innerWidth - 40;
+        const y = event?.clientY ?? 40;
+        const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
-    // Prevent hydration mismatch
-    if (!mounted) {
-        return { theme: 'light', toggleTheme, mounted: false };
-    }
+        const transition = document.startViewTransition(() => applyTheme(next));
+        transition.ready
+            .then(() => {
+                document.documentElement.animate(
+                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+                    {
+                        duration: 700,
+                        easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+                        pseudoElement: "::view-transition-new(root)",
+                    },
+                );
+            })
+            .catch(() => {
+                /* transition skipped: the theme is already applied */
+            });
+    }, []);
 
     return { theme, toggleTheme, mounted: true };
 }

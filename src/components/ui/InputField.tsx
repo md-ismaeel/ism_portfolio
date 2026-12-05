@@ -1,6 +1,75 @@
-import { motion } from "@/motion/motion";
-import { CheckCircle, AlertCircle } from "lucide-react";
+import type { ChangeEvent, ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/clsx/cn";
+
+const fieldBase =
+    "w-full rounded-2xl border bg-background/60 text-sm text-foreground placeholder:text-foreground-muted/70 transition-[border-color,box-shadow,background-color] duration-300 outline-none disabled:cursor-not-allowed disabled:opacity-60";
+
+const fieldState = (hasError: boolean, isSuccess: boolean) =>
+    cn(
+        hasError
+            ? "border-red-500/60 focus:shadow-[0_0_0_4px_rgba(239,68,68,0.12)]"
+            : isSuccess
+              ? "border-green-500/50 focus:shadow-[0_0_0_4px_rgba(34,197,94,0.12)]"
+              : "border-border hover:border-border-strong focus:border-primary/60 focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_14%,transparent)]",
+        "focus:bg-background",
+    );
+
+function Label({ name, label, required, aside }: { name: string; label: string; required?: boolean; aside?: ReactNode }) {
+    return (
+        <div className="flex items-center justify-between">
+            <label htmlFor={name} className="eyebrow text-[0.68rem] text-foreground-secondary">
+                {label}
+                {required && <span className="ml-1 text-primary">*</span>}
+            </label>
+            {aside}
+        </div>
+    );
+}
+
+function ErrorMessage({ show, message }: { show: boolean; message?: string }) {
+    return (
+        <AnimatePresence initial={false}>
+            {show && message && (
+                <motion.p
+
+                    className="flex items-center gap-1.5 overflow-hidden pl-1 text-xs font-medium text-red-500"
+                    initial={{ opacity: 0, height: 0, y: -4 }}
+                    animate={{ opacity: 1, height: "auto", y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -4 }}
+                    transition={{ duration: 0.25 }}
+                >
+                    <AlertCircle className="size-3.5 shrink-0" />
+                    {message}
+                </motion.p>
+            )}
+        </AnimatePresence>
+    );
+}
+
+function StatusIcon({ hasError, isSuccess, className }: { hasError: boolean; isSuccess: boolean; className?: string }) {
+    return (
+        <AnimatePresence>
+            {(hasError || isSuccess) && (
+                <motion.span
+                    key={hasError ? "error" : "ok"}
+                    className={cn("pointer-events-none absolute right-4", className)}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    exit={{ scale: 0, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 500, damping: 25 }}
+                >
+                    {hasError ? (
+                        <AlertCircle className="size-4 text-red-500" />
+                    ) : (
+                        <CheckCircle2 className="size-4 text-green-500" />
+                    )}
+                </motion.span>
+            )}
+        </AnimatePresence>
+    );
+}
 
 interface InputProps {
     name: string;
@@ -8,17 +77,16 @@ interface InputProps {
     placeholder?: string;
     type?: string;
     value: string;
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onChange: (e: ChangeEvent<HTMLInputElement>) => void;
     onBlur?: () => void;
     error?: string;
     touched?: boolean;
-    icon?: React.ReactNode;
+    icon?: ReactNode;
     required?: boolean;
     disabled?: boolean;
     className?: string;
 }
 
-// INPUT COMPONENT
 export function Input({
     name,
     label,
@@ -32,66 +100,21 @@ export function Input({
     icon,
     required,
     disabled,
-    className = "",
+    className,
 }: InputProps) {
-    const hasError = error && touched;
-    const isSuccess = !error && touched && value;
-
-    const inputClasses = cn(
-        // Base styles
-        "w-full py-4 rounded-lg transition-all duration-300",
-        "text-foreground placeholder-foreground-muted",
-        "backdrop-blur-sm font-medium text-sm",
-        "bg-card/50",
-
-        // Glowing ring on focus
-        "focus:outline-none",
-        "shadow-[0_0_0_1px_var(--primary)]",
-        "focus:shadow-[0_0_0_1px_var(--primary),0_0_20px_rgba(66,133,244,0.4)]",
-        "dark:focus:shadow-[0_0_0_1px_var(--primary),0_0_25px_rgba(96,165,250,0.5)]",
-
-        // Padding for icon
-        icon ? "pl-12 pr-12" : "pl-6 pr-12",
-
-        // Error state
-        hasError ?
-            "shadow-[0_0_0_2px_rgb(239,68,68)] focus:shadow-[0_0_0_3px_rgb(239,68,68),0_0_20px_rgba(239,68,68,0.4)]" : "",
-
-        // Success state
-        isSuccess ?
-            "shadow-[0_0_0_2px_rgb(34,197,94)] focus:shadow-[0_0_0_3px_rgb(34,197,94),0_0_20px_rgba(34,197,94,0.3)]" : "",
-
-        // Disabled
-        disabled ? "opacity-60 cursor-not-allowed" : "",
-
-        className
-    );
+    const hasError = Boolean(error && touched);
+    const isSuccess = Boolean(!error && touched && value);
 
     return (
-        <div className="space-y-2.5 w-full">
-            {/* Label */}
-            {label && (
-                <label
-                    htmlFor={name}
-                    className="block text-xs font-bold text-foreground uppercase tracking-wider"
-                >
-                    {label}
-                    {required && <span className="text-red-500 ml-1">*</span>}
-                </label>
-            )}
+        <div className="flex w-full flex-col gap-2.5">
+            {label && <Label name={name} label={label} required={required} />}
 
-            <div className="relative">
-                {/* Left Icon */}
+            <div className="group relative flex items-center">
                 {icon && (
-                    <motion.div
-                        className="absolute left-5 top-1/2 -translate-y-1/2 z-10 text-foreground-muted"
-                        whileHover={{ scale: 1.1, rotate: 5 }}
-                    >
+                    <span className="pointer-events-none absolute left-4 text-foreground-muted transition-colors duration-300 group-focus-within:text-primary [&>svg]:size-4">
                         {icon}
-                    </motion.div>
+                    </span>
                 )}
-
-                {/* Input */}
                 <input
                     type={type}
                     id={name}
@@ -101,56 +124,23 @@ export function Input({
                     onBlur={onBlur}
                     placeholder={placeholder}
                     disabled={disabled}
-                    className={inputClasses}
+                    aria-invalid={hasError}
+                    className={cn(fieldBase, fieldState(hasError, isSuccess), "py-3.5 pr-11", icon ? "pl-11" : "pl-4", className)}
                 />
-
-                {/* Success Icon */}
-                {isSuccess && (
-                    <motion.div
-                        className="absolute right-5 top-1/2 -translate-y-1/2"
-                        initial={{ scale: 0, rotate: -180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 20 }}
-                    >
-                        <CheckCircle className="w-5 h-5 text-green-500" />
-                    </motion.div>
-                )}
-
-                {/* Error Icon */}
-                {hasError && (
-                    <motion.div
-                        className="absolute right-5 top-1/2 -translate-y-1/2"
-                        initial={{ scale: 0, rotate: 180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 20 }}
-                    >
-                        <AlertCircle className="w-5 h-5 text-red-500" />
-                    </motion.div>
-                )}
+                <StatusIcon hasError={hasError} isSuccess={isSuccess} />
             </div>
 
-            {/* Error Message */}
-            {hasError && (
-                <motion.p
-                    className="text-xs text-red-500 flex items-center gap-1 font-medium pl-2"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                >
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {error}
-                </motion.p>
-            )}
+            <ErrorMessage show={hasError} message={error} />
         </div>
     );
 }
-
 
 interface TextareaProps {
     name: string;
     label?: string;
     placeholder?: string;
     value: string;
-    onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+    onChange: (e: ChangeEvent<HTMLTextAreaElement>) => void;
     onBlur?: () => void;
     error?: string;
     touched?: boolean;
@@ -161,7 +151,6 @@ interface TextareaProps {
     className?: string;
 }
 
-// TEXTAREA COMPONENT
 export function Textarea({
     name,
     label,
@@ -175,73 +164,33 @@ export function Textarea({
     disabled,
     maxLength = 1000,
     rows = 6,
-    className = "",
+    className,
 }: TextareaProps) {
-    const hasError = error && touched;
-    const isSuccess = !error && touched && value;
-
-    const charCount = value.length;
-    const charColor =
-        charCount > maxLength * 0.95
-            ? "text-red-500" : charCount > maxLength * 0.8
-                ? "text-orange-500"
-                : "text-foreground-muted";
-
-    const textareaClasses = cn(
-        // Base styles
-        "w-full px-5 py-3.5 rounded-lg transition-all duration-300",
-        "text-foreground placeholder-foreground-muted",
-        "backdrop-blur-sm font-medium text-sm",
-        "resize-y bg-card/50",
-
-        // Glowing ring on focus
-        // "focus:outline-none",
-        "shadow-[0_0_0_1px_var(--primary)]",
-        "focus:shadow-[0_0_0_1px_var(--primary),0_0_20px_rgba(66,133,244,0.4)]",
-        "dark:focus:shadow-[0_0_0_1px_var(--primary),0_0_25px_rgba(96,165,250,0.5)]",
-
-        // Padding for status icon
-        "pr-12",
-
-        // Error state
-        hasError ?
-            "shadow-[0_0_0_2px_rgb(239,68,68)] focus:shadow-[0_0_0_1px_rgb(239,68,68),0_0_20px_rgba(239,68,68,0.4)]" : "",
-
-        // Success state
-        isSuccess ?
-            "shadow-[0_0_0_2px_rgb(34,197,94)] focus:shadow-[0_0_0_3px_rgb(34,197,94),0_0_20px_rgba(34,197,94,0.3)]" : "",
-
-        // Disabled
-        disabled ? "opacity-60 cursor-not-allowed" : "",
-
-        className
-    );
+    const hasError = Boolean(error && touched);
+    const isSuccess = Boolean(!error && touched && value);
+    const ratio = value.length / maxLength;
 
     return (
-        <div className="space-y-2.5 w-full">
-            {/* Label with character count */}
-            <div className="flex justify-between items-center">
-                {label && (
-                    <label
-                        htmlFor={name}
-                        className="block text-xs font-bold text-foreground uppercase tracking-wider"
-                    >
-                        {label}
-                        {required && <span className="text-red-500 ml-1">*</span>}
-                    </label>
-                )}
-                <span
-                    className={cn(
-                        "text-xs font-bold transition-colors uppercase tracking-wider",
-                        charColor
-                    )}
-                >
-                    {charCount}/{maxLength}
-                </span>
-            </div>
+        <div className="flex w-full flex-col gap-2.5">
+            {label && (
+                <Label
+                    name={name}
+                    label={label}
+                    required={required}
+                    aside={
+                        <span
+                            className={cn(
+                                "font-mono text-[0.68rem] tabular-nums",
+                                ratio > 0.95 ? "text-red-500" : ratio > 0.8 ? "text-orange-500" : "text-foreground-muted",
+                            )}
+                        >
+                            {value.length}/{maxLength}
+                        </span>
+                    }
+                />
+            )}
 
             <div className="relative">
-                {/* Textarea */}
                 <textarea
                     id={name}
                     name={name}
@@ -252,45 +201,13 @@ export function Textarea({
                     disabled={disabled}
                     maxLength={maxLength}
                     rows={rows}
-                    className={textareaClasses}
+                    aria-invalid={hasError}
+                    className={cn(fieldBase, fieldState(hasError, isSuccess), "resize-none px-4 py-3.5 pr-11", className)}
                 />
-
-                {/* Success Icon */}
-                {isSuccess && (
-                    <motion.div
-                        className="absolute right-5 top-4"
-                        initial={{ scale: 0, rotate: -180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 20 }}
-                    >
-                        <CheckCircle className="w-5 h-5 text-green-500" />
-                    </motion.div>
-                )}
-
-                {/* Error Icon */}
-                {hasError && (
-                    <motion.div
-                        className="absolute right-5 top-4"
-                        initial={{ scale: 0, rotate: 180 }}
-                        animate={{ scale: 1, rotate: 0 }}
-                        transition={{ type: "spring", stiffness: 500, damping: 20 }}
-                    >
-                        <AlertCircle className="w-5 h-5 text-red-500" />
-                    </motion.div>
-                )}
+                <StatusIcon hasError={hasError} isSuccess={isSuccess} className="top-4" />
             </div>
 
-            {/* Error Message */}
-            {hasError && (
-                <motion.p
-                    className="text-xs text-red-500 flex items-center gap-1 font-medium pl-2"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                >
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    {error}
-                </motion.p>
-            )}
+            <ErrorMessage show={hasError} message={error} />
         </div>
     );
 }

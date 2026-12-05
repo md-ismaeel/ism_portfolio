@@ -1,78 +1,50 @@
-import { ArrowUp } from "lucide-react"
-import { useState, useEffect, useCallback } from "react"
-import { debounce } from "@/utils/debounce"
+import { useState } from "react";
+import { ArrowUp } from "lucide-react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
+import { scrollToTop } from "@/lib/smooth-scroll";
+import { EASE_OUT_EXPO } from "@/motion/ease";
 
-interface ScrollPosition {
-    x: number
-    y: number
-    direction: "up" | "down"
-    pastViewport: boolean
-}
-
-interface UseScrollPositionOptions {
-    delay?: number
-    immediate?: boolean
-}
-
-function useScrollPosition(options: UseScrollPositionOptions = {}) {
-    const { delay = 10, immediate = false } = options
-
-    const [scrollPosition, setScrollPosition] = useState<ScrollPosition>({
-        x: 0,
-        y: 0,
-        direction: "up",
-        pastViewport: false,
-    })
-
-    const updateScrollPosition = useCallback(() => {
-        const currentY = window.scrollY
-        const currentX = window.scrollX
-        const viewportHeight = window.innerHeight
-
-        setScrollPosition(prev => ({
-            x: currentX,
-            y: currentY,
-            direction: currentY > prev.y ? "down" : "up",
-            pastViewport: currentY > viewportHeight,
-        }))
-    }, [])
-
-    useEffect(() => {
-        updateScrollPosition()
-
-        const handleScroll = debounce(updateScrollPosition, delay)
-        window.addEventListener("scroll", handleScroll, { passive: true })
-
-        return () => {
-            window.removeEventListener("scroll", handleScroll)
-        }
-    }, [updateScrollPosition, delay, immediate])
-
-    return scrollPosition
-}
-
+/** Back-to-top button whose ring fills with scroll progress. */
 export default function TopToScroll() {
-    const { pastViewport } = useScrollPosition()
+    const { scrollY, scrollYProgress } = useScroll();
+    const [visible, setVisible] = useState(false);
+    const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 25 });
 
-    const scrollToTop = () => {
-        window.scrollTo({ top: 0, behavior: "smooth" })
-    }
-
-    if (!pastViewport) return null
+    useMotionValueEvent(scrollY, "change", (latest) => {
+        setVisible(latest > window.innerHeight * 0.9);
+    });
 
     return (
-        <button
-            onClick={scrollToTop}
-            aria-label="Scroll to top"
-            className="group fixed bottom-6 right-6 z-50 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full glass text-foreground-muted interactive-lift hover:text-primary overflow-hidden cursor-pointer animate-bounce"
-        >
-            <ArrowUp className="relative z-10 h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-0.5" />
-
-            {/* Hover background */}
-            <div className="absolute inset-0 bg-linear-to-br from-primary/10 to-accent/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-            {/* Glow effect */}
-            <div className="absolute inset-0 -z-10 scale-110 rounded-lg bg-linear-to-br from-primary/20 to-accent/20 opacity-0 shadow-glow transition-opacity duration-300 group-hover:opacity-100" />
-        </button>
-    )
+        <AnimatePresence>
+            {visible && (
+                <motion.button 
+                    type="button"
+                    onClick={() => scrollToTop()}
+                    aria-label="Scroll to top"
+                    className="group fixed right-5 bottom-5 z-40 flex size-12 items-center justify-center rounded-full glass shadow-card sm:right-7 sm:bottom-7"
+                    initial={{ opacity: 0, scale: 0.6, y: 20 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.6, y: 20 }}
+                    transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+                    whileHover={{ y: -3 }}
+                    whileTap={{ scale: 0.9 }}
+                >
+                    <svg className="absolute inset-0 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+                        <circle cx="24" cy="24" r="22" fill="none" stroke="var(--border)" strokeWidth="1.5" />
+                        <motion.circle
+                            cx="24"
+                            cy="24"
+                            r="22"
+                            fill="none"
+                            stroke="var(--primary)"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            style={{ pathLength: progress }}
+                        />
+                    </svg>
+                    <ArrowUp className="size-4 text-foreground transition-transform duration-500 ease-out-expo group-hover:-translate-y-0.5" />
+                </motion.button>
+            )}
+        </AnimatePresence>
+    );
 }

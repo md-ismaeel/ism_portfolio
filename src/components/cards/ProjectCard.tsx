@@ -1,297 +1,170 @@
-import { type Project } from "@/types/index";
-import { Calendar, ExternalLink, Github, Tag, Globe } from "lucide-react";
-import { useState, useRef } from "react";
-import { motion, useInView } from "@/motion/motion";
-import { cardVariants } from "@/motion/motion";
-import Button from "../ui/Button";
-import { cn } from "@/lib/clsx/cn";
+import { forwardRef, useState, type PointerEvent, type ReactNode } from "react";
+import { motion } from "motion/react";
+import { ArrowUpRight, Github, Maximize2, Sparkles } from "lucide-react";
+import type { Project } from "@/types/index";
+import { trackSpotlight, useTilt } from "@/hooks/use-pointer-effects";
+import { EASE_OUT_EXPO } from "@/motion/ease";
 
 interface ProjectCardProps {
   project: Project;
   index: number;
+  visible: boolean;
+  onOpen: (project: Project) => void;
 }
 
-export default function ProjectCard({ project, index }: ProjectCardProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+export const ProjectCard = forwardRef<HTMLElement, ProjectCardProps>(
+  ({ project, index, visible, onOpen }, ref) => {
+    const { rotateX, rotateY, onPointerMove, onPointerLeave } = useTilt(4);
+    const [imageError, setImageError] = useState(false);
 
-  const [imageError, setImageError] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
+    const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+      onPointerMove(e);
+      trackSpotlight(e);
+    };
 
-  const formattedDate = new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-  }).format(project.createdAt);
+    const visibleTechs = project.technologies.slice(0, 3);
+    const remaining = project.technologies.length - visibleTechs.length;
 
-  const visibleTechs = project.technologies.slice(0, 5);
-  const remainingTechCount = Math.max(0, project.technologies.length - 4);
-
-  return (
-    <motion.div
-      ref={ref}
-      className="h-full group"
-      variants={cardVariants}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
-      custom={index}
-      transition={{ delay: index * 0.05 }}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div className="card-modern h-full flex flex-col relative overflow-hidden p-4">
-        {/* Animated gradient background */}
+    return (
+      <motion.article
+        ref={ref}
+        layout
+        className="perspective-[1400px]"
+        initial={{ opacity: 0, y: 48, filter: "blur(8px)" }}
+        animate={
+          visible ? { opacity: 1, y: 0, filter: "blur(0px)" } : undefined
+        }
+        exit={{
+          opacity: 0,
+          scale: 0.95,
+          filter: "blur(6px)",
+          transition: { duration: 0.25 },
+        }}
+        transition={{
+          duration: 0.9,
+          ease: EASE_OUT_EXPO,
+          delay: (index % 3) * 0.08,
+        }}
+      >
         <motion.div
-          className="absolute inset-0 opacity-0 pointer-events-none"
-          animate={{
-            opacity: isHovered ? 0.05 : 0,
-          }}
-          transition={{ duration: 0.4 }}
-          style={{
-            background:
-              "radial-gradient(circle at 50% 50%, rgba(66, 133, 244, 0.2) 0%, transparent 70%)",
-          }}
-        />
-
-        {/* Project Image */}
-        <div className="relative overflow-hidden rounded-xl mb-3 bg-linear-to-br from-primary/5 to-accent/5">
-          <div className="aspect-video w-full relative">
-            {!imageError ? (
-              <>
+          style={{ rotateX, rotateY }}
+          onPointerMove={handlePointerMove}
+          onPointerLeave={onPointerLeave}
+          className="spotlight card-modern group flex h-full flex-col gap-5 rounded-3xl p-3"
+        >
+          {/* Preview */}
+          <button
+            type="button"
+            onClick={() => onOpen(project)}
+            aria-label={`Open details for ${project.title}`}
+            className="relative z-10 block text-left"
+          >
+            <motion.div
+              layoutId={`project-image-${project.id}`}
+              style={{ borderRadius: 16 }}
+              className="relative aspect-[16/10] overflow-hidden bg-background-secondary"
+            >
+              {!imageError ? (
                 <img
-                  src={project.image || "/placeholder.svg"}
-                  alt={project.title}
-                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                  onError={() => setImageError(true)}
+                  src={project.image}
+                  alt=""
                   loading="lazy"
+                  onError={() => setImageError(true)}
+                  className="size-full object-cover object-top transition-transform duration-[1.4s] ease-out-expo group-hover:scale-[1.06]"
                 />
-
-                {/* Overlay on hover */}
-                <motion.div
-                  className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: isHovered ? 1 : 0 }}
-                  transition={{ duration: 0.3 }}
-                />
-
-                {/* Shimmer effect */}
-                {isHovered && (
-                  <motion.div
-                    className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent"
-                    initial={{ x: "-100%" }}
-                    animate={{ x: "200%" }}
-                    transition={{
-                      duration: 1,
-                      ease: "easeInOut",
-                      repeat: Infinity,
-                      repeatDelay: 1,
-                    }}
-                  />
-                )}
-              </>
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-linear-to-br from-primary/10 to-accent/10">
-                <div className="text-center">
-                  <motion.div
-                    className="w-16 h-16 bg-linear-to-br from-primary to-accent rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-glow"
-                    animate={{ rotate: 360 }}
-                    transition={{
-                      duration: 20,
-                      repeat: Infinity,
-                      ease: "linear",
-                    }}
-                  >
-                    <Tag className="w-8 h-8 text-white" />
-                  </motion.div>
-                  <p className="text-sm font-semibold gradient-text px-4">
-                    {project.title}
-                  </p>
+              ) : (
+                <div className="flex size-full items-center justify-center bg-linear-to-br from-primary/20 to-accent/20">
+                  <span className="heading-sm">{project.title}</span>
                 </div>
+              )}
+
+              <div className="absolute inset-0 bg-black/0 transition-colors duration-500 group-hover:bg-black/25" />
+
+              <span className="absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 scale-75 items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-medium text-black opacity-0 shadow-float transition-all duration-500 ease-out-expo group-hover:scale-100 group-hover:opacity-100">
+                <Maximize2 className="size-3.5" />
+                View details
+              </span>
+
+              {project.featured && (
+                <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[0.7rem] font-medium text-white backdrop-blur-md">
+                  <Sparkles className="size-3" />
+                  Featured
+                </span>
+              )}
+            </motion.div>
+          </button>
+
+          {/* Body */}
+          <div className="relative z-10 flex flex-1 flex-col gap-3 px-2 pb-1">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="heading-sm">{project.title}</h3>
+              <span className="font-mono text-xs text-foreground-muted">
+                {project.createdAt.getFullYear()}
+              </span>
+            </div>
+
+            <p className="body-md line-clamp-2">{project.description}</p>
+
+            <div className="flex flex-wrap gap-1.5">
+              {visibleTechs.map((tech) => (
+                <span key={tech} className="chip">
+                  {tech}
+                </span>
+              ))}
+              {remaining > 0 && (
+                <span className="chip text-foreground-muted">+{remaining}</span>
+              )}
+            </div>
+
+            <div className="mt-auto flex items-center justify-between border-t border-border pt-3">
+              <span className="eyebrow text-[0.62rem]">{project.type}</span>
+              <div className="flex gap-1.5">
+                {project.githubUrl && (
+                  <IconLink
+                    href={project.githubUrl}
+                    label={`${project.title} source code`}
+                  >
+                    <Github className="size-4" />
+                  </IconLink>
+                )}
+                {project.liveUrl && (
+                  <IconLink
+                    href={project.liveUrl}
+                    label={`${project.title} live site`}
+                  >
+                    <ArrowUpRight className="size-4 transition-transform duration-500 ease-out-expo group-hover/link:rotate-45" />
+                  </IconLink>
+                )}
               </div>
-            )}
-          </div>
-
-          {/* Floating action buttons */}
-          <motion.div
-            className="absolute bottom-3 right-3 flex gap-2"
-            initial={{ opacity: 0, y: 10, scale: 0.8 }}
-            animate={{
-              opacity: isHovered ? 1 : 0,
-              y: isHovered ? 0 : 10,
-              scale: isHovered ? 1 : 0.8,
-            }}
-            transition={{ duration: 0.3 }}
-          >
-            {project.githubUrl && (
-              <motion.a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass rounded-full p-2.5 backdrop-blur-xl border border-white/20 hover:border-primary/40"
-                whileHover={{ scale: 1.1, rotate: 5 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Github className="w-4 h-4 text-foreground hover:text-primary transition-colors" />
-              </motion.a>
-            )}
-            {project.liveUrl && (
-              <motion.a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="glass rounded-full p-2.5 backdrop-blur-xl border border-white/20 hover:border-primary/40"
-                whileHover={{ scale: 1.1, rotate: -5 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Globe className="w-4 h-4 text-foreground hover:text-primary transition-colors" />
-              </motion.a>
-            )}
-          </motion.div>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 flex flex-col space-y-3 relative z-10">
-          <motion.h3
-            className="text-lg font-bold gradient-text line-clamp-1"
-            animate={{ x: isHovered ? 2 : 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            {project.title}
-          </motion.h3>
-
-          <div className="flex justify-between items-center gap-2">
-            <span className="text-xs font-medium text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20 whitespace-nowrap">
-              {project.type}
-            </span>
-            <div className="flex items-center text-xs text-foreground-muted whitespace-nowrap">
-              <Calendar className="w-3 h-3 mr-1" />
-              <span className="font-medium">{formattedDate}</span>
             </div>
           </div>
+        </motion.div>
+      </motion.article>
+    );
+  },
+);
 
-          <p className="text-sm text-foreground-secondary leading-relaxed line-clamp-2">
-            {project.longDescription || project.description}
-          </p>
+ProjectCard.displayName = "ProjectCard";
 
-          <div className="flex flex-wrap gap-1.5 min-h-7">
-            {visibleTechs.map((tech, techIndex) => (
-              <motion.span
-                key={techIndex}
-                className="glass rounded-full px-2 py-0.5 text-xs font-medium text-primary border border-primary/20 backdrop-blur-sm whitespace-nowrap"
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: techIndex * 0.05 }}
-                whileHover={{
-                  scale: 1.05,
-                  y: -1,
-                  boxShadow: "0 4px 12px rgba(66, 133, 244, 0.3)",
-                }}
-              >
-                {tech}
-              </motion.span>
-            ))}
-            {remainingTechCount > 0 && (
-              <span className="glass px-2 py-0.5 text-xs font-medium text-foreground-muted rounded-full border border-custom backdrop-blur-sm whitespace-nowrap">
-                +{remainingTechCount}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 mt-auto pt-2">
-            {project.githubUrl && (
-              <Button
-                variant="secondary"
-                className={cn(
-                  " justify-center text-xs py-2 px-3",
-                  project.liveUrl ? "flex-1" : ""
-                )}
-                onClick={() => window.open(project.githubUrl, "_blank")}
-              >
-                <Github className="w-3.5 h-3.5" />
-                <span>Code</span>
-              </Button>
-
-            )}
-            {project.liveUrl && (
-              <Button
-                variant="primary"
-                className={cn(
-                  "flex-1 justify-center text-xs py-2 px-3",
-                  project.githubUrl ? "ml-auto" : ""
-                )}
-                onClick={() => window.open(project.liveUrl, "_blank")}
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Live</span>
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* Hover border glow */}
-        <motion.div
-          className="absolute inset-0 rounded-2xl border-2 pointer-events-none"
-          animate={{
-            borderColor: isHovered
-              ? "rgba(66, 133, 244, 0.3)"
-              : "transparent",
-          }}
-          transition={{ duration: 0.3 }}
-        />
-
-        {/* Corner accents */}
-        <motion.div
-          className="absolute top-0 right-0 w-16 h-16 rounded-tr-2xl pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(circle at top right, rgba(66, 133, 244, 0.15) 0%, transparent 70%)",
-          }}
-          animate={{ opacity: isHovered ? 1 : 0 }}
-          transition={{ duration: 0.3 }}
-        />
-
-        <motion.div
-          className="absolute bottom-0 left-0 w-16 h-16 rounded-bl-2xl pointer-events-none"
-          style={{
-            background:
-              "radial-gradient(circle at bottom left, rgba(168, 85, 247, 0.15) 0%, transparent 70%)",
-          }}
-          animate={{ opacity: isHovered ? 1 : 0 }}
-          transition={{ duration: 0.3 }}
-        />
-
-        {/* Floating particles */}
-        {isHovered && (
-          <>
-            {[...Array(3)].map((_, i) => (
-              <motion.div
-                key={i}
-                className="absolute w-1 h-1 rounded-full bg-primary/50 pointer-events-none"
-                initial={{
-                  x: Math.random() * 60 - 30,
-                  y: 0,
-                  opacity: 0,
-                  scale: 0,
-                }}
-                animate={{
-                  y: -60,
-                  opacity: [0, 1, 0],
-                  scale: [0, 1.2, 0],
-                }}
-                transition={{
-                  duration: 1.5 + Math.random(),
-                  delay: i * 0.2,
-                  repeat: Infinity,
-                  ease: "easeOut",
-                }}
-                style={{
-                  left: `${25 + i * 25}%`,
-                  bottom: "20%",
-                }}
-              />
-            ))}
-          </>
-        )}
-      </div>
-    </motion.div>
+function IconLink({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      title={label}
+      className="group/link flex size-9 items-center justify-center rounded-full border border-border text-foreground-secondary transition-colors duration-300 hover:border-foreground hover:bg-foreground hover:text-background"
+    >
+      {children}
+    </a>
   );
 }

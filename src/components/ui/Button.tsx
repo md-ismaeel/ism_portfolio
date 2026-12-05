@@ -1,5 +1,5 @@
-import React from "react";
-import { motion } from "motion/react";
+import type { MouseEvent, ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { cn } from "@/lib/clsx/cn";
 
 type Variant = "primary" | "secondary" | "outline" | "danger" | "ghost";
@@ -9,13 +9,19 @@ type ButtonType = "button" | "submit" | "reset";
 interface ButtonProps {
     variant?: Variant;
     size?: Size;
-    children: React.ReactNode;
+    children: ReactNode;
     className?: string;
-    onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
+    onClick?: (e: MouseEvent<HTMLElement>) => void;
     disabled?: boolean;
     type?: ButtonType;
     loading?: boolean;
-    icon?: React.ReactNode;
+    /** Icon rendered before the label. */
+    icon?: ReactNode;
+    /** Icon rendered after the label; nudges up-right on hover. */
+    iconRight?: ReactNode;
+    /** Renders a link instead of a button. Internal paths use the router. */
+    href?: string;
+    "aria-label"?: string;
 }
 
 const variantClasses: Record<Variant, string> = {
@@ -27,96 +33,78 @@ const variantClasses: Record<Variant, string> = {
 };
 
 const sizeClasses: Record<Size, string> = {
-    sm: "text-[0.9rem] px-6 py-[0.875rem]",
-    md: "text-[0.95rem] px-8 py-4",
-    lg: "text-base px-10 py-5",
+    sm: "px-4 py-2 text-sm",
+    md: "px-6 py-3 text-[0.95rem]",
+    lg: "px-8 py-4 text-base",
 };
-
-interface Ripple {
-    x: number;
-    y: number;
-    id: number;
-}
 
 export default function Button({
     children,
     variant = "primary",
     size = "md",
-    className = "",
+    className,
     onClick,
     disabled = false,
     type = "button",
     loading = false,
     icon,
-}: ButtonProps): React.JSX.Element {
-    const [ripples, setRipples] = React.useState<Ripple[]>([]);
-
-    const handleClick = (e: React.MouseEvent<HTMLButtonElement>): void => {
-        if (disabled || loading) return;
-
-        const rect = e.currentTarget.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-
-        const newRipple: Ripple = { x, y, id: Date.now() };
-
-        setRipples((prev) => [...prev, newRipple]);
-
-        setTimeout(() => {
-            setRipples((prev) => prev.filter((r) => r.id !== newRipple.id));
-        }, 600);
-
-        onClick?.(e);
-    };
-
+    iconRight,
+    href,
+    "aria-label": ariaLabel,
+}: ButtonProps) {
     const isDisabled = disabled || loading;
 
-    return (
-        <motion.button
-            onClick={handleClick}
-            disabled={isDisabled}
-            type={type}
-            className={cn(
-                "btn relative overflow-hidden w-full",
-                variantClasses[variant],
-                sizeClasses[size],
-                isDisabled ? "opacity-60 cursor-not-allowed" : "",
-                className
-            )}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            whileHover={!isDisabled ? { y: -4, scale: 1.05 } : undefined}
-            whileTap={!isDisabled ? { scale: 0.95 } : undefined}
-            transition={{ type: "spring", stiffness: 300, damping: 20 }}
-        >
-            {ripples.map((ripple) => (
-                <motion.span
-                    key={ripple.id}
-                    className="absolute rounded-full bg-white/40 pointer-events-none"
-                    style={{
-                        left: ripple.x,
-                        top: ripple.y,
-                        x: "-50%",
-                        y: "-50%",
-                    }}
-                    initial={{ width: 0, height: 0, opacity: 1 }}
-                    animate={{ width: 300, height: 300, opacity: 0 }}
-                    transition={{ duration: 0.6, ease: "easeOut" }}
-                />
-            ))}
+    const classes = cn(
+        "btn group",
+        variantClasses[variant],
+        sizeClasses[size],
+        isDisabled && "cursor-not-allowed opacity-50",
+        className,
+    );
 
-            <span className="relative z-10 flex items-center gap-2">
-                {loading ? (
-                    <motion.span
-                        className="w-4 h-4 rounded-full border-2 border-white/30 border-t-white"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 0.8, repeat: Infinity, ease: "linear" }}
-                    />
-                ) : (
-                    icon ?? null
-                )}
-                {children}
-            </span>
-        </motion.button>
+    const content = (
+        <>
+            {loading ? (
+                <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+            ) : (
+                icon
+            )}
+            {children}
+            {iconRight && (
+                <span className="inline-flex transition-transform duration-500 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                    {iconRight}
+                </span>
+            )}
+        </>
+    );
+
+    if (href) {
+        const isExternal = /^(https?:|mailto:|tel:)/.test(href);
+        if (isExternal) {
+            const opensTab = href.startsWith("http");
+            return (
+                <a
+                    href={href}
+                    className={classes}
+                    onClick={onClick}
+                    aria-label={ariaLabel}
+                    target={opensTab ? "_blank" : undefined}
+                    rel={opensTab ? "noopener noreferrer" : undefined}
+                >
+                    {content}
+                </a>
+            );
+        }
+        return (
+            <Link to={href} className={classes} onClick={onClick} aria-label={ariaLabel}>
+                {content}
+            </Link>
+        );
+    }
+
+    return (
+        <button type={type} disabled={isDisabled} onClick={onClick} className={classes} aria-label={ariaLabel}>
+            {content}
+        </button>
     );
 }

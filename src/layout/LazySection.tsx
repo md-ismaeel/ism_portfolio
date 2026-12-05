@@ -11,7 +11,8 @@ export default function LazySection({ children, skeleton }: LazySectionProps) {
 
     const isInView = useInView(ref, {
         once: true,
-        margin: "-150px",
+        // Start loading a little before the section scrolls into view.
+        margin: "0px 0px 400px 0px",
     });
 
     return (
