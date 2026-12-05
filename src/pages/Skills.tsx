@@ -1,91 +1,64 @@
-import { useRef, useState } from "react"
-import { useInView } from "motion/react"
-import { categoryConfig, getSkillsByCategory } from "@/data/skills"
-import { SkillCategoryCard } from "@/components/cards/SkillCard"
-import type { JSX } from "react"
-import { textReveal, textBlurIn, staggerContainer, scaleIn, staggerFastContainer, motion } from "@/motion/motion"
-import { BackgroundBlobs } from "@/components/effects/BackgroundBlobs"
-import { SkillCategoryButton } from "@/components/ui/SkillCategoryButton"
-import { cn } from "@/lib/clsx/cn"
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useInView } from "motion/react";
+import { categoryConfig, getSkillsByCategory } from "@/data/skills";
+import { SkillTile } from "@/components/cards/SkillCard";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { Tabs, type TabItem } from "@/components/ui/Tabs";
+import { Reveal } from "@/components/motion/Reveal";
 
-type CategoryKey = keyof typeof categoryConfig
+type CategoryKey = keyof typeof categoryConfig;
 
-export default function Skills(): JSX.Element {
-  const categories = Object.keys(categoryConfig) as CategoryKey[]
-  const [selectedCategory, setSelectedCategory] = useState<CategoryKey>(categories[0])
+export default function Skills() {
+    const categories = Object.keys(categoryConfig) as CategoryKey[];
+    const [selected, setSelected] = useState<CategoryKey>(categories[0]);
+    const gridRef = useRef<HTMLDivElement>(null);
+    const gridInView = useInView(gridRef, { once: true, amount: 0.2 });
 
-  const headerRef = useRef(null)
-  const isHeaderInView = useInView(headerRef, { once: true, amount: 0.3 })
+    const tabs: TabItem<CategoryKey>[] = categories.map((key) => ({
+        value: key,
+        label: categoryConfig[key].title,
+        icon: categoryConfig[key].icon,
+        count: getSkillsByCategory(key).length,
+    }));
 
-  return (
-    <section className="bg-mesh section-y relative overflow-hidden">
-      <BackgroundBlobs opacity="normal" blur="normal" />
+    const skills = getSkillsByCategory(selected);
 
-      {/* Heading */}
-      <motion.div
-        ref={headerRef}
-        className="text-center mb-12 relative z-10"
-        variants={staggerContainer}
-        initial="hidden"
-        animate={isHeaderInView ? "visible" : "hidden"}
-      >
-        <motion.div variants={textBlurIn}>
-          <h2 className={cn('display-md', 'gradient-text mb-3')}>Skills & Expertise</h2>
-        </motion.div>
-        <motion.p
-          className="body-lg text-foreground-secondary max-w-2xl mx-auto px-4"
-          variants={textReveal}
-        >
-          Explore my technical proficiencies across different domains
-        </motion.p>
-      </motion.div>
+    return (
+        <section id="skills" className="relative section-y overflow-hidden">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+                <div className="aurora-blob top-1/3 -left-60 size-[28rem] opacity-50" style={{ background: "var(--aurora-2)" }} />
+            </div>
 
-      {/* Category Buttons */}
-      <motion.div
-        className="w-full flex flex-col md:flex-row justify-center gap-3 mb-10 relative z-10 px-4"
-        variants={staggerFastContainer}
-        initial="hidden"
-        animate={isHeaderInView ? "visible" : "hidden"}
-      >
-        {categories.map((category, index) => (
-          <motion.div
-            key={category}
-            variants={scaleIn}
-            custom={index}
-            whileHover={{ scale: 1.05, transition: { type: "spring", stiffness: 400, damping: 17 } }}
-            whileTap={{ scale: 0.95, transition: { type: "spring", stiffness: 500, damping: 20 } }}
-          >
-            <SkillCategoryButton
-              category={category}
-              isSelected={selectedCategory === category}
-              onClick={setSelectedCategory}
-            />
-          </motion.div>
-        ))}
-      </motion.div>
+            <div className="container-wide">
+                <SectionHeading
+                    index="01"
+                    eyebrow="Skills & expertise"
+                    title="The toolkit I use to"
+                    accent="build products"
+                    description="From pixel-perfect interfaces to the APIs and databases behind them. Here is what I reach for every day."
+                />
 
-      {/* Card */}
-      <div className="container-wide relative z-10">
-        <div className="max-w-208 mx-auto">
-          <SkillCategoryCard
-            category={selectedCategory}
-            skills={getSkillsByCategory(selectedCategory)}
-          />
-        </div>
-      </div>
+                <Reveal className="mb-10 flex justify-center md:mb-14" blur={false}>
+                    <Tabs items={tabs} value={selected} onChange={setSelected} layoutId="skills-tab" />
+                </Reveal>
 
-      {/* Decorative blobs */}
-      <motion.div
-        className="absolute top-20 left-10 w-32 h-32 bg-primary/5 rounded-full blur-3xl"
-        animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-      />
-      <motion.div
-        className="absolute bottom-20 right-10 w-40 h-40 bg-accent/5 rounded-full blur-3xl"
-        animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.6, 0.3] }}
-        transition={{ duration: 5, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-      />
-      <div className="absolute inset-0 bg-linear-to-b from-transparent via-transparent to-background/40 pointer-events-none" />
-    </section>
-  )
+                <motion.div
+                    ref={gridRef}
+                    layout
+                    className="mx-auto grid max-w-5xl grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4"
+                >
+                    <AnimatePresence mode="popLayout">
+                        {skills.map((skill, index) => (
+                            <SkillTile
+                                key={`${selected}-${skill.name}`}
+                                skill={skill}
+                                index={index}
+                                visible={gridInView}
+                            />
+                        ))}
+                    </AnimatePresence>
+                </motion.div>
+            </div>
+        </section>
+    );
 }

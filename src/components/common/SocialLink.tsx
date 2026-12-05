@@ -1,6 +1,6 @@
-import { NavLink } from "react-router-dom";
-import { motion, hoverLift, hoverScale } from "@/motion/motion";
+import { motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
+import { EASE_OUT_EXPO } from "@/motion/ease";
 
 export interface SocialLinkProps {
     name: string;
@@ -9,39 +9,26 @@ export interface SocialLinkProps {
 }
 
 export function SocialLink({ link, index }: { link: SocialLinkProps; index: number }) {
-    return (
-        <motion.div
-            variants={hoverLift}
-            initial="rest"
-            whileHover="hover"
-            whileTap="tap"
-            className="relative"
-            transition={{ delay: 0.4 + index * 0.1 }}
-        >
-            <NavLink
-                to={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Visit ${link.name}`}
-                className="group relative flex p-4 items-center justify-center rounded-full glass border-custom text-foreground-muted hover:text-primary hover:border-custom-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-offset-2 overflow-hidden transition-all duration-300"
-            >
-                {/* Icon */}
-                <motion.div
-                    variants={hoverScale}
-                    initial="rest"
-                    whileHover="hover"
-                >
-                    <link.icon className="w-5 h-5 relative z-10 text-foreground-secondary group-hover:text-primary transition-all duration-300" />
-                </motion.div>
+    const opensTab = link.href.startsWith("http");
 
-                {/* Hover background */}
-                <motion.div
-                    className="absolute inset-0 bg-linear-to-br from-primary/10 to-accent/10"
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    whileHover={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.3 }}
-                />
-            </NavLink>
-        </motion.div>
+    return (
+        <motion.a
+            href={link.href}
+            target={opensTab ? "_blank" : undefined}
+            rel={opensTab ? "noopener noreferrer" : undefined}
+            aria-label={`Visit ${link.name}`}
+            title={link.name}
+            className="group relative flex size-11 items-center justify-center overflow-hidden rounded-full border border-border bg-surface text-foreground-secondary backdrop-blur-md transition-colors duration-500 hover:border-transparent hover:text-background"
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.7, ease: EASE_OUT_EXPO, delay: 0.05 * index }}
+            whileHover={{ y: -3 }}
+            whileTap={{ scale: 0.92 }}
+        >
+            {/* Fill that grows from the centre on hover */}
+            <span className="absolute inset-0 scale-0 rounded-full bg-foreground transition-transform duration-500 ease-out-expo group-hover:scale-100" />
+            <link.icon className="relative z-10 size-[1.1rem] transition-transform duration-500 ease-out-expo group-hover:scale-110" />
+        </motion.a>
     );
 }

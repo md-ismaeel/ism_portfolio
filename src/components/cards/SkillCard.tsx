@@ -1,152 +1,82 @@
-import { type Skill } from '@/types/index';
-import { motion, AnimatePresence } from 'motion/react';
-import { categoryConfig } from '@/data/skills';
-import type { JSX } from 'react';
+import { forwardRef } from "react";
+import { motion } from "motion/react";
+import type { Skill } from "@/types/index";
+import { getSkillLevelInfo } from "@/data/skills";
+import { trackSpotlight } from "@/hooks/use-pointer-effects";
+import { isMonochromeIcon } from "@/lib/icons";
+import { cn } from "@/lib/clsx/cn";
+import { EASE_OUT_EXPO } from "@/motion/ease";
 
-interface SkillCategoryCardProps {
-  category: keyof typeof categoryConfig;
-  skills: Skill[];
+interface SkillTileProps {
+  skill: Skill;
+  index: number;
+  /** Plays the entrance once the grid has scrolled into view. */
+  visible: boolean;
 }
 
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.06, delayChildren: 0.05 },
-  },
-};
+/** Skill tile with a cursor spotlight and an animated proficiency bar. */
+export const SkillTile = forwardRef<HTMLDivElement, SkillTileProps>(
+  ({ skill, index, visible }, ref) => {
+    const level = getSkillLevelInfo(skill.level);
 
-const itemVariants = {
-  hidden: { opacity: 0, scale: 0.82, y: 14 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      duration: 0.32,
-      ease: [0.22, 1, 0.36, 1] as [number, number, number, number],
-    },
-  },
-};
-
-export const SkillCategoryCard = ({
-  category,
-  skills,
-}: SkillCategoryCardProps): JSX.Element => {
-  return (
-    <AnimatePresence mode="wait">
+    return (
       <motion.div
-        key={category}
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -16 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] }}
-        style={{
-          background: 'var(--card)',
-          border: '1px solid var(--card-border)',
-          borderRadius: '1rem',
-          padding: '1.7rem',
-          boxShadow: '0 2px 10px rgba(0,0,0,0.05)',
+        ref={ref}
+        layout
+        initial={{ opacity: 0, y: 24, scale: 0.94, filter: "blur(6px)" }}
+        animate={
+          visible
+            ? { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+            : undefined
+        }
+        exit={{
+          opacity: 0,
+          scale: 0.94,
+          filter: "blur(6px)",
+          transition: { duration: 0.25 },
         }}
+        transition={{ duration: 0.7, ease: EASE_OUT_EXPO, delay: index * 0.05 }}
+        onPointerMove={trackSpotlight}
+        className="spotlight card-modern group flex flex-col gap-5 rounded-2xl p-5"
       >
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))',
-            gap: '0.75rem',
-          }}
-        >
-          {skills.map((skill) => (
+        <div className="relative z-10 flex items-start justify-between">
+          <span className="flex size-12 items-center justify-center rounded-xl border border-border bg-background-secondary transition-transform duration-500 ease-out-expo group-hover:scale-110 group-hover:-rotate-6">
+            <span
+              className={cn(
+                "size-6 [&>svg]:size-full",
+                isMonochromeIcon(skill.icon) && "dark:invert",
+              )}
+              dangerouslySetInnerHTML={{ __html: skill.icon ?? "" }}
+            />
+          </span>
+          <span className="font-mono text-xs text-foreground-muted tabular-nums">
+            {skill.level}%
+          </span>
+        </div>
+
+        <div className="relative z-10 flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-base font-semibold tracking-tight text-foreground">
+              {skill.name}
+            </h3>
+            <span className="eyebrow text-[0.62rem]">{level.label}</span>
+          </div>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-foreground/8">
             <motion.div
-              key={skill.name}
-              variants={itemVariants}
-              whileHover={{
-                scale: 1.07,
-                y: -4,
-                boxShadow: '0 8px 24px rgba(66,133,244,0.2)',
-                transition: { type: 'spring', stiffness: 320, damping: 18 },
+              className="h-full rounded-full bg-linear-to-r from-primary to-accent"
+              initial={{ width: 0 }}
+              animate={visible ? { width: `${skill.level}%` } : undefined}
+              transition={{
+                duration: 1.4,
+                ease: EASE_OUT_EXPO,
+                delay: 0.25 + index * 0.05,
               }}
-              whileTap={{
-                scale: 0.94,
-                transition: { type: 'spring', stiffness: 400, damping: 20 },
-              }}
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                padding: '1rem 0.5rem',
-                background:
-                  'linear-gradient(135deg, rgba(66,133,244,0.1), rgba(6,182,212,0.1))',
-                border: '1px solid rgba(66,133,244,0.25)',
-                borderRadius: '0.875rem',
-                boxShadow: '0 2px 8px rgba(66,133,244,0.08)',
-                cursor: 'default',
-                position: 'relative',
-                overflow: 'hidden',
-              }}
-            >
-              {/* Shine on hover */}
-              <motion.div
-                initial={{ opacity: 0, x: '-100%' }}
-                whileHover={{ opacity: 1, x: '100%' }}
-                transition={{ duration: 0.45, ease: 'easeInOut' }}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background:
-                    'linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent)',
-                  pointerEvents: 'none',
-                  zIndex: 0,
-                }}
-              />
-
-              {/* Icon */}
-              <motion.div
-                whileHover={{
-                  scale: 1.18,
-                  rotate: [0, -6, 6, 0],
-                  transition: { duration: 0.4, ease: 'easeInOut' },
-                }}
-                style={{
-                  width: '2.5rem',
-                  height: '2.5rem',
-                  borderRadius: '0.625rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  background: 'rgba(66,133,244,0.1)',
-                  flexShrink: 0,
-                  position: 'relative',
-                  zIndex: 1,
-                }}
-                dangerouslySetInnerHTML={{ __html: skill.icon ?? '' }}
-                className="[&>svg]:w-5 [&>svg]:h-5"
-              />
-
-              {/* Label */}
-              <span
-                style={{
-                  fontSize: '0.6875rem',
-                  lineHeight: 1.3,
-                  textAlign: 'center',
-                  color: 'var(--foreground)',
-                  fontWeight: 600,
-                  position: 'relative',
-                  zIndex: 1,
-                  wordBreak: 'break-word',
-                  width: '100%',
-                }}
-              >
-                {skill.name}
-              </span>
-            </motion.div>
-          ))}
-        </motion.div>
+            />
+          </div>
+        </div>
       </motion.div>
-    </AnimatePresence>
-  );
-};
+    );
+  },
+);
+
+SkillTile.displayName = "SkillTile";

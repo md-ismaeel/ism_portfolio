@@ -1,18 +1,20 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from '@/motion/motion';
-import { generateTimeSlots } from '@/utils/index';
-import { Clock, ChevronDown } from 'lucide-react';
-
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronDown, Clock } from "lucide-react";
+import { generateTimeSlots } from "@/utils/index";
+import { cn } from "@/lib/clsx/cn";
+import { EASE_OUT_EXPO } from "@/motion/ease";
 
 interface TimePickerProps {
     selectedTime: string;
     onSelect: (time: string) => void;
 }
 
-export const TimePicker: React.FC<TimePickerProps> = ({ selectedTime, onSelect }) => {
+const timeSlots = generateTimeSlots();
+
+export const TimePicker = ({ selectedTime, onSelect }: TimePickerProps) => {
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const timeSlots = generateTimeSlots();
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -23,43 +25,50 @@ export const TimePicker: React.FC<TimePickerProps> = ({ selectedTime, onSelect }
     }, []);
 
     return (
-        // Z-Index Logic: Higher z-index when open
-        <div className={`relative w-full ${isOpen ? 'z-50' : 'z-20'}`} ref={containerRef}>
-            <motion.button
-                onClick={() => setIsOpen(!isOpen)}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all duration-300 ${isOpen || selectedTime ? 'border-primary bg-primary/5 text-primary' : 'border-custom bg-card text-foreground-secondary hover:border-primary/50'
-                    }`}
+        <div className={cn("relative w-full", isOpen ? "z-50" : "z-20")} ref={containerRef}>
+            <button
                 type="button"
+                onClick={() => setIsOpen(!isOpen)}
+                aria-expanded={isOpen}
+                className={cn(
+                    "flex w-full items-center justify-between gap-3 rounded-2xl border bg-background/60 px-4 py-3.5 text-sm font-medium transition-all duration-300",
+                    isOpen || selectedTime
+                        ? "border-primary/60 text-foreground shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_12%,transparent)]"
+                        : "border-border text-foreground-muted hover:border-border-strong",
+                )}
             >
-                <div className="flex items-center gap-3">
-                    <Clock size={18} />
-                    <span className="font-medium text-sm">{selectedTime || "Select Time"}</span>
-                </div>
-                <ChevronDown size={16} className={`transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
-            </motion.button>
+                <span className="flex items-center gap-3">
+                    <Clock className="size-4 text-primary" />
+                    {selectedTime || "Pick a time"}
+                </span>
+                <ChevronDown className={cn("size-4 transition-transform duration-300", isOpen && "rotate-180")} />
+            </button>
 
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                        initial={{ opacity: 0, y: -8, scale: 0.97 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                        transition={{ duration: 0.2 }}
-                        className="absolute bottom-full left-0 mb-2 w-full p-2 rounded-xl bg-card border border-custom shadow-float backdrop-blur-xl origin-bottom"
+                        exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                        transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
+                        className="absolute top-full left-0 mt-2 w-full origin-top rounded-2xl border border-border bg-card p-2 shadow-float"
                     >
-                        <div className="flex items-center gap-2 mb-2 px-2 py-1 text-[10px] font-bold text-foreground-muted uppercase tracking-wider border-b border-custom">
-                            Available Slots
-                        </div>
-                        <div className="max-h-50 overflow-y-auto custom-scrollbar flex flex-col gap-1">
-                            {timeSlots.map(time => (
+                        <div className="eyebrow px-2 pt-1 pb-2 text-[0.62rem]">Available slots</div>
+                        <div data-lenis-prevent className="grid max-h-56 grid-cols-3 gap-1 overflow-y-auto overscroll-contain">
+                            {timeSlots.map((time) => (
                                 <button
                                     key={time}
-                                    onClick={() => { onSelect(time); setIsOpen(false); }}
-                                    className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-all ${selectedTime === time ? 'bg-primary text-white' : 'hover:bg-secondary-background text-foreground-secondary'
-                                        }`}
                                     type="button"
+                                    onClick={() => {
+                                        onSelect(time);
+                                        setIsOpen(false);
+                                    }}
+                                    className={cn(
+                                        "rounded-xl px-2 py-2 font-mono text-xs transition-colors",
+                                        selectedTime === time
+                                            ? "bg-foreground text-background"
+                                            : "text-foreground-secondary hover:bg-foreground/8 hover:text-foreground",
+                                    )}
                                 >
                                     {time}
                                 </button>
